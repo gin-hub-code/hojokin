@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>補助金ダッシュボード</title>
+<script src="https://cdn.jsdelivr.net/npm/gridjs@5.0.2/dist/gridjs.umd.js" integrity="sha384-/XXDzxe4FsGiAe50i/u9pY/Vy/uX654MHB1xoc1BJNnH1WXHhqHga9g3q5tF4gj7" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/gridjs@5.0.2/dist/theme/mermaid.min.css" integrity="sha384-O9HCpvgpePeN/j/6LKrKaEWIlqap71JFc5FZKM9aVLHkZR7STGifFAOdyRmUP7WL" crossorigin="anonymous">
+<style>
+:root{color-scheme:light;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Yu Gothic UI',sans-serif;background:#f0f4f8;color:#1a1a2e;min-height:100vh;font-size:13px;}
+
+/* ===== HEADER ===== */
+.header{background:linear-gradient(135deg,#0f2a5c 0%,#1e4fa0 60%,#2563eb 100%);color:#fff;padding:14px 20px 12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.header-left{flex:1;min-width:0;}
+.header h1{font-size:17px;font-weight:800;display:flex;align-items:center;gap:7px;white-space:nowrap;}
+.header-sub{font-size:10px;opacity:.75;margin-top:2px;}
+.header-right{display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.refresh-status{background:rgba(255,255,255,.15);border-radius:20px;padding:5px 12px;font-size:11px;display:flex;align-items:center;gap:6px;cursor:pointer;border:1px solid rgba(255,255,255,.25);transition:background .2s;}
+.refresh-status:hover{background:rgba(255,255,255,.25);}
+.refresh-dot{width:7px;height:7px;border-radius:50%;background:#4ade80;flex-shrink:0;}
+.refresh-dot.loading{background:#fbbf24;animation:pulse .8s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+.notif-btn{position:relative;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);border-radius:20px;padding:5px 12px;color:#fff;cursor:pointer;font-size:12px;display:flex;align-items:center;gap:5px;transition:background .2s;}
+.notif-btn:hover{background:rgba(255,255,255,.25);}
+.notif-badge{position:absolute;top:-5px;right:-5px;background:#ef4444;color:#fff;border-radius:10px;font-size:10px;font-weight:700;padding:1px 6px;min-width:18px;text-align:center;display:none;}
+.notif-badge.show{display:block;}
+
+/* ===== FILTER BAR ===== */
+.filter-bar{background:#fff;border-bottom:1px solid #e2e8f0;padding:10px 20px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.filter-bar input{flex:1;min-width:160px;padding:7px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;outline:none;}
+.filter-bar input:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.1);}
+.filter-bar select{padding:7px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:12px;background:#fff;outline:none;cursor:pointer;max-width:120px;}
+.btn{padding:7px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;border:none;transition:all .2s;display:inline-flex;align-items:center;gap:5px;}
+.btn-primary{background:#2563eb;color:#fff;}
+.btn-primary:hover{background:#1d4ed8;}
+.btn-primary:disabled{background:#94a3b8;cursor:not-allowed;}
+.btn-mail{background:#059669;color:#fff;}
+.btn-mail:hover{background:#047857;}
+.btn-mail:disabled{background:#94a3b8;cursor:not-allowed;}
+.btn-outline{background:#fff;color:#2563eb;border:1px solid #2563eb;}
+.btn-outline:hover{background:#eff6ff;}
+.btn-deep{background:#fff;color:#7c3aed;border:2px solid #7c3aed;font-weight:700;}
+.btn-deep:hover{background:#f5f3ff;}
+.btn-deep.on{background:#7c3aed;color:#fff;}
+.deep-badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;background:#f5f3ff;color:#7c3aed;border:1px solid #ddd6fe;padding:2px 8px;border-radius:12px;font-weight:700;}
+.deep-badge.on{background:#7c3aed;color:#fff;border-color:#7c3aed;}
+.deep-progress-badge{font-size:10px;background:#7c3aed;color:#fff;padding:1px 6px;border-radius:10px;margin-left:4px;}
+
+/* ===== SOURCE PANEL ===== */
+.source-panel{background:#fff;border-bottom:1px solid #e2e8f0;}
+.source-panel-header{display:flex;align-items:center;gap:8px;padding:8px 20px;cursor:pointer;user-select:none;}
+.source-panel-header:hover{background:#f8fafc;}
+.source-panel-title{font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.05em;}
+.source-panel-count{font-size:10px;color:#94a3b8;}
+.chevron{font-size:10px;color:#94a3b8;transition:transform .2s;}
+.chevron.open{transform:rotate(180deg);}
+.source-body{padding:8px 20px 12px;display:none;}
+.source-body.open{display:block;}
+.source-groups{display:flex;gap:12px;flex-wrap:wrap;}
+.source-group{min-width:130px;}
+.source-group-label{font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;display:flex;align-items:center;justify-content:space-between;}
+.src-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:12px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid #d1d5db;background:#fff;color:#475569;transition:all .15s;user-select:none;margin:2px 2px 2px 0;}
+.src-chip.active{border-color:#2563eb;background:#eff6ff;color:#2563eb;}
+.src-chip.done{border-color:#059669;background:#f0fdf4;color:#059669;}
+.src-chip.loading{border-color:#f59e0b;background:#fffbeb;color:#d97706;}
+.src-chip.error{border-color:#ef4444;background:#fef2f2;color:#ef4444;}
+.src-chip .s-dot{width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0;}
+
+/* ===== CATEGORY CHIPS ===== */
+.cat-bar{background:#fff;padding:7px 20px;display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid #e2e8f0;}
+.chip{padding:4px 12px;border-radius:16px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid transparent;transition:all .15s;user-select:none;}
+.chip.active{border-color:#2563eb;background:#eff6ff;color:#2563eb;}
+.chip:not(.active){background:#f1f5f9;color:#64748b;border-color:#e2e8f0;}
+.chip:hover:not(.active){background:#e2e8f0;}
+.chip.has-new::after{content:'NEW';font-size:8px;background:#ef4444;color:#fff;padding:1px 4px;border-radius:6px;margin-left:4px;vertical-align:middle;}
+
+/* ===== STATS ===== */
+.stats-row{display:flex;gap:8px;padding:10px 20px;flex-wrap:wrap;}
+.stat-card{background:#fff;border-radius:10px;padding:10px 14px;border:1px solid #e2e8f0;min-width:95px;flex:1;}
+.stat-card .num{font-size:20px;font-weight:800;}
+.stat-card .lbl{font-size:9px;color:#64748b;margin-top:2px;line-height:1.3;}
+.stat-new{border-color:#ef4444;border-width:2px;}
+.stat-new .num{color:#ef4444;}
+
+/* ===== MAIN ===== */
+.main{padding:0 20px 20px;}
+.results-header{display:flex;align-items:center;justify-content:space-between;margin:12px 0 8px;}
+.section-title{font-size:13px;font-weight:700;display:flex;align-items:center;gap:7px;}
+.view-toggle{display:flex;gap:3px;}
+.view-btn{padding:5px 10px;border:1px solid #d1d5db;background:#fff;border-radius:6px;cursor:pointer;font-size:12px;transition:all .15s;}
+.view-btn.active{background:#2563eb;color:#fff;border-color:#2563eb;}
+
+.results-area{background:#fff;border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;}
+
+/* ===== LOADING ===== */
+.loading-wrap{display:flex;flex-direction:column;align-items:center;padding:48px 24px;gap:12px;color:#64748b;}
+.spinner{width:32px;height:32px;border:3px solid #e2e8f0;border-top-color:#2563eb;border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.progress-track{width:100%;max-width:280px;height:5px;background:#e2e8f0;border-radius:3px;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,#2563eb,#7c3aed);border-radius:3px;transition:width .4s ease;}
+.src-progress-text{font-size:11px;color:#94a3b8;}
+
+/* ===== CARDS ===== */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:11px;padding:12px;}
+.s-card{border:1px solid #e2e8f0;border-radius:10px;padding:13px;background:#fff;transition:box-shadow .2s,transform .1s;position:relative;}
+.s-card:hover{box-shadow:0 4px 16px rgba(37,99,235,.12);transform:translateY(-1px);}
+.s-card.is-new{border-color:#ef4444;border-width:1.5px;}
+.new-ribbon{position:absolute;top:10px;right:10px;background:#ef4444;color:#fff;font-size:9px;font-weight:700;padding:2px 7px;border-radius:10px;}
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;margin-bottom:6px;}
+.card-badge{padding:2px 9px;border-radius:12px;font-size:10px;font-weight:700;white-space:nowrap;}
+.badge-nat{background:#dbeafe;color:#1d4ed8;}
+.badge-loc{background:#dcfce7;color:#166534;}
+.badge-emp{background:#fef9c3;color:#854d0e;}
+.badge-it{background:#f3e8ff;color:#6b21a8;}
+.badge-fin{background:#ffedd5;color:#9a3412;}
+.src-tag{font-size:9px;color:#94a3b8;background:#f8fafc;border:1px solid #e2e8f0;padding:1px 6px;border-radius:8px;white-space:nowrap;}
+.card-title{font-size:13px;font-weight:700;color:#1a1a2e;margin-bottom:5px;line-height:1.4;}
+.card-amount{font-size:12px;font-weight:700;color:#059669;margin-bottom:5px;}
+.card-meta{font-size:11px;color:#64748b;display:flex;flex-direction:column;gap:3px;}
+.card-meta span{display:flex;align-items:center;gap:4px;}
+.urgent{color:#dc2626;font-weight:700;}
+.card-summary{font-size:11px;color:#475569;margin-top:6px;line-height:1.5;}
+.card-link{display:inline-flex;align-items:center;gap:3px;margin-top:8px;font-size:11px;color:#2563eb;font-weight:600;text-decoration:none;}
+.card-link:hover{text-decoration:underline;}
+
+/* ===== AI SUMMARY ===== */
+.ai-section{background:#f8fafc;border-top:1px solid #e2e8f0;padding:12px 14px;}
+.ai-lbl{font-size:10px;font-weight:700;color:#7c3aed;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;display:flex;align-items:center;gap:5px;}
+.ai-text{font-size:12px;line-height:1.8;color:#1a1a2e;}
+
+/* ===== NEW ITEMS PANEL ===== */
+.new-panel{background:#fff5f5;border:1.5px solid #ef4444;border-radius:10px;padding:12px 14px;margin-bottom:10px;display:none;}
+.new-panel.show{display:block;}
+.new-panel-title{font-size:12px;font-weight:700;color:#dc2626;display:flex;align-items:center;gap:6px;margin-bottom:8px;}
+.new-item-list{display:flex;flex-direction:column;gap:4px;}
+.new-item{font-size:11px;color:#991b1b;padding:8px 12px;background:#fee2e2;border-radius:8px;display:flex;align-items:center;gap:10px;}
+
+/* ===== TOAST ===== */
+#toastContainer{position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+.toast{background:#1e293b;color:#fff;padding:12px 18px;border-radius:10px;font-size:12px;box-shadow:0 4px 20px rgba(0,0,0,.25);display:flex;align-items:center;gap:10px;max-width:320px;animation:slideIn .3s ease;border-left:4px solid #4ade80;}
+.toast.alert{border-left-color:#ef4444;}
+.toast.info{border-left-color:#60a5fa;}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0;}to{transform:translateX(0);opacity:1;}}
+@keyframes slideOut{from{transform:translateX(0);opacity:1;}to{transform:translateX(100%);opacity:0;}}
+
+/* ===== GRID OVERRIDES ===== */
+.gridjs-wrapper{border:none!important;}
+.gridjs-table{font-size:12px!important;}
+.gridjs-th{background:#f8fafc!important;font-weight:700!important;font-size:11px!important;}
+.gridjs-td{padding:8px 11px!important;}
+.gridjs-tr:hover td{background:#f8fafc!important;}
+
+/* ===== MISC ===== */
+.empty-state{text-align:center;padding:50px 24px;color:#94a3b8;line-height:2;}
+.select-all-btn{font-size:9px;color:#2563eb;cursor:pointer;font-weight:600;padding:1px 5px;border:1px solid #2563eb;border-radius:8px;background:#fff;margin-left:6px;}
+.select-all-btn:hover{background:#eff6ff;}
+/* ピン留め */
+.src-chip.pinned{border-color:#f59e0b;background:#fffbeb;color:#92400e;}
+.src-chip.pinned .s-dot{background:#f59e0b;}
+.pin-link{font-size:9px;color:#2563eb;text-decoration:none;margin-left:4px;vertical-align:middle;}
+.pin-link:hover{text-decoration:underline;}
+.pin-note{font-size:9px;color:#78716c;display:block;margin-top:2px;padding-left:4px;border-left:2px solid #f59e0b;}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <h1>🏛️ 補助金・助成金 リアルタイムダッシュボード</h1>
+    <div class="header-sub">自動更新 | 46ソース横断 | DEEPリサーチ対応（サブページ多段階調査）| GATUN株式会社 バックオフィス</div>
+  </div>
+  <div class="header-right">
+    <div class="refresh-status" onclick="manualRefresh()" title="クリックで今すぐ更新">
+      <span class="refresh-dot" id="refreshDot"></span>
+      <span id="refreshLabel">準備中...</span>
+    </div>
+    <button class="notif-btn" onclick="openNotifPanel()" title="新着通知">
+      🔔 新着
+      <span class="notif-badge" id="notifBadge">0</span>
+    </button>
+  </div>
+</div>
+
+<!-- NEW ITEMS PANEL -->
+<div class="new-panel" id="newPanel">
+  <div class="new-panel-title">🆕 新着補助金が見つかりました！
+    <button class="btn btn-mail" id="mailBtn" onclick="sendNotifEmail()" style="margin-left:auto;font-size:11px;padding:4px 10px;" disabled>📧 メール通知を送る</button>
+  </div>
+  <div class="new-item-list" id="newItemList"></div>
+</div>
+
+<!-- FILTER BAR -->
+<div class="filter-bar">
+  <input type="text" id="keywordInput" placeholder="🔍 キーワード（例：IT導入、賃上げ、製造業…）" />
+  <select id="prefSelect">
+    <option value="">全国</option>
+    <option value="北海道">北海道</option><option value="青森県">青森県</option><option value="岩手県">岩手県</option>
+    <option value="宮城県">宮城県</option><option value="秋田県">秋田県</option><option value="山形県">山形県</option>
+    <option value="福島県">福島県</option><option value="茨城県">茨城県</option><option value="栃木県">栃木県</option>
+    <option value="群馬県">群馬県</option><option value="埼玉県">埼玉県</option><option value="千葉県">千葉県</option>
+    <option value="東京都">東京都</option><option value="神奈川県">神奈川県</option><option value="新潟県">新潟県</option>
+    <option value="富山県">富山県</option><option value="石川県">石川県</option><option value="福井県">福井県</option>
+    <option value="山梨県">山梨県</option><option value="長野県">長野県</option><option value="岐阜県">岐阜県</option>
+    <option value="静岡県">静岡県</option><option value="愛知県">愛知県</option><option value="三重県">三重県</option>
+    <option value="滋賀県">滋賀県</option><option value="京都府">京都府</option><option value="大阪府">大阪府</option>
+    <option value="兵庫県">兵庫県</option><option value="奈良県">奈良県</option><option value="和歌山県">和歌山県</option>
+    <option value="鳥取県">鳥取県</option><option value="島根県">島根県</option><option value="岡山県">岡山県</option>
+    <option value="広島県">広島県</option><option value="山口県">山口県</option><option value="徳島県">徳島県</option>
+    <option value="香川県">香川県</option><option value="愛媛県">愛媛県</option><option value="高知県">高知県</option>
+    <option value="福岡県">福岡県</option><option value="佐賀県">佐賀県</option><option value="長崎県">長崎県</option>
+    <option value="熊本県">熊本県</option><option value="大分県">大分県</option><option value="宮崎県">宮崎県</option>
+    <option value="鹿児島県">鹿児島県</option><option value="沖縄県">沖縄県</option>
+  </select>
+  <select id="industrySelect">
+    <option value="">全業種</option>
+    <option value="製造業">製造業</option><option value="IT・デジタル">IT・デジタル</option>
+    <option value="飲食・宿泊">飲食・宿泊</option><option value="建設業">建設業</option>
+    <option value="農業・農林水産">農業・農林水産</option><option value="医療・介護">医療・介護</option>
+    <option value="サービス業">サービス業</option><option value="小売・流通">小売・流通</option>
+  </select>
+  <button class="btn btn-primary" id="searchBtn" onclick="manualRefresh()">🔄 今すぐ更新</button>
+  <button class="btn btn-deep" id="deepBtn" onclick="toggleDeep()" title="各ソースを5段階（メイン・一覧・新着・archives改定告知・申請様式）で深掘り調査します">🔬 DEEPリサーチ</button>
+</div>
+<div id="deepBanner" style="background:#f5f3ff;border-bottom:2px solid #7c3aed;padding:7px 20px;font-size:11px;color:#6d28d9;display:none;align-items:center;gap:6px;flex-wrap:wrap;">
+  🔬 <strong>DEEPリサーチ ON（5段階）</strong>：
+  <span style="background:#ede9fe;border-radius:10px;padding:1px 8px;">①メインページ</span>
+  <span style="color:#94a3b8;">→</span>
+  <span style="background:#ede9fe;border-radius:10px;padding:1px 8px;">②補助金一覧</span>
+  <span style="color:#94a3b8;">→</span>
+  <span style="background:#ede9fe;border-radius:10px;padding:1px 8px;">③新着・お知らせ</span>
+  <span style="color:#94a3b8;">→</span>
+  <span style="background:#7c3aed;color:#fff;border-radius:10px;padding:1px 8px;">④archives改定・告知</span>
+  <span style="color:#94a3b8;">→</span>
+  <span style="background:#7c3aed;color:#fff;border-radius:10px;padding:1px 8px;">⑤申請様式・交付要領</span>
+  <span style="margin-left:8px;color:#94a3b8;">処理時間は標準の約5倍</span>
+</div>
+
+<!-- SOURCE PANEL -->
+<div class="source-panel">
+  <div class="source-panel-header" onclick="toggleSourcePanel()">
+    <span class="source-panel-title">📡 検索ソース設定</span>
+    <span class="source-panel-count" id="srcCountLabel">20ソース選択中</span>
+    <span style="flex:1"></span>
+    <span class="chevron" id="srcChevron">▼</span>
+  </div>
+  <div class="source-body" id="sourceBody">
+    <div class="source-groups" id="sourceGroups">
+      <!-- JS で生成 -->
+    </div>
+  </div>
+</div>
+
+<!-- CATEGORY CHIPS -->
+<div class="cat-bar">
+  <span class="chip active" data-cat="all" onclick="selectChip(this)">すべて</span>
+  <span class="chip" data-cat="IT" onclick="selectChip(this)">💻 IT・デジタル</span>
+  <span class="chip" data-cat="ものづくり" onclick="selectChip(this)">🏭 ものづくり</span>
+  <span class="chip" data-cat="雇用" onclick="selectChip(this)">👥 雇用・人材</span>
+  <span class="chip" data-cat="省力化" onclick="selectChip(this)">⚙️ 省力化</span>
+  <span class="chip" data-cat="持続化" onclick="selectChip(this)">🌱 持続化・小規模</span>
+  <span class="chip" data-cat="創業" onclick="selectChip(this)">🚀 創業・新事業</span>
+  <span class="chip" data-cat="賃上げ" onclick="selectChip(this)">💴 賃上げ</span>
+  <span class="chip" data-cat="研究開発" onclick="selectChip(this)">🔬 研究開発</span>
+  <span class="chip" data-cat="地域" onclick="selectChip(this)">📍 地域・自治体</span>
+</div>
+
+<!-- STATS -->
+<div class="stats-row">
+  <div class="stat-card"><div class="num" id="sSrc" style="color:#7c3aed">-</div><div class="lbl">参照ソース数</div></div>
+  <div class="stat-card"><div class="num" id="sTotal" style="color:#2563eb">-</div><div class="lbl">取得件数</div></div>
+  <div class="stat-card stat-new"><div class="num" id="sNew">-</div><div class="lbl">前回比 新着</div></div>
+  <div class="stat-card"><div class="num" id="sUrgent" style="color:#dc2626">-</div><div class="lbl">締切1ヶ月以内</div></div>
+  <div class="stat-card"><div class="num" id="sNat" style="color:#1d4ed8">-</div><div class="lbl">国の補助金</div></div>
+  <div class="stat-card"><div class="num" id="sLoc" style="color:#059669">-</div><div class="lbl">自治体・財団</div></div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div id="newPanelMain" class="new-panel" style="margin-bottom:10px;"></div>
+
+  <div class="results-header">
+    <div class="section-title" id="sectionTitle">⏳ 起動中…</div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <div class="view-toggle">
+        <button class="view-btn active" id="vcCard" onclick="switchView('card')">📋 カード</button>
+        <button class="view-btn" id="vcTable" onclick="switchView('table')">📊 テーブル</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="results-area" id="resultsArea">
+    <div class="loading-wrap" id="loadingWrap">
+      <div class="spinner"></div>
+      <div id="loadingMsg" style="font-size:12px;">補助金情報を取得しています…</div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      <div class="src-progress-text" id="srcProgressTxt"></div>
+    </div>
+    <div id="cardView" style="display:none;"></div>
+    <div id="tableView" style="display:none;"></div>
+    <div id="aiArea" style="display:none;">
+      <div class="ai-section">
+        <div class="ai-lbl">✨ AI分析サマリー</div>
+        <div class="ai-text" id="aiText"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toastContainer"></div>
+
+<script>
+// ============================================================
+// SOURCES 定義（20ソース）
+// ============================================================
+const SOURCE_GROUPS = [
+  {
+    group:'🏛 国・公的機関', id:'national',
+    sources:[
+      {id:'mirasapo',  label:'ミラサポplus',  domain:'mirasapo-plus.go.jp', q:'補助金 助成金 公募中 2026'},
+      {id:'meti',      label:'経済産業省',    domain:'meti.go.jp',           q:'補助金 助成金 公募 2026'},
+      {id:'chusho',    label:'中小企業庁',    domain:'chusho.meti.go.jp',    q:'補助金 公募 中小企業 2026'},
+      {id:'mhlw',      label:'厚生労働省',    domain:'mhlw.go.jp',           q:'助成金 雇用 人材 2026'},
+      {id:'jnet',      label:'J-Net21',       domain:'j-net21.smrj.go.jp',   q:'補助金 助成金 2026'},
+      {id:'maff',      label:'農林水産省',    domain:'maff.go.jp',           q:'補助金 助成金 農業 食品 地域 2026'},
+      {id:'env',       label:'環境省',        domain:'env.go.jp',            q:'補助金 省エネ 脱炭素 グリーン 2026'},
+      {id:'mlit',      label:'国土交通省',    domain:'mlit.go.jp',           q:'補助金 建設 住宅 観光 まちづくり 2026'},
+    ]
+  },
+  {
+    group:'📋 申請・情報ポータル', id:'portals',
+    sources:[
+      {id:'portal',    label:'補助金ポータル',   domain:'hojyokin-portal.jp',          q:'補助金 助成金 最新 2026 申請受付'},
+      {id:'jgrants',   label:'Jグランツ',        domain:'jgrants-portal.go.jp',        q:'補助金 公募中 2026'},
+      {id:'monodukuri',label:'ものづくり補助金', domain:'portal.monodukuri-hojo.jp',   q:'ものづくり補助金 公募 2026'},
+      {id:'hojocon',   label:'補助金コネクト',   domain:'financeinjapan.com',          q:'補助金 助成金 最新 2026'},
+      {id:'hojoconc',  label:'補助金コンシェルジュ', domain:'hojyokin-concierge.com',  q:'補助金 助成金 中小企業 2026'},
+    ]
+  },
+  {
+    group:'🏢 財団・独法', id:'foundation',
+    sources:[
+      {id:'smrj',      label:'中小機構',    domain:'smrj.go.jp',               q:'補助金 助成金 支援 中小企業 2026'},
+      {id:'nedo',      label:'NEDO',        domain:'nedo.go.jp',               q:'補助金 研究開発 助成 2026'},
+      {id:'ipa',       label:'IPA',         domain:'ipa.go.jp',                q:'補助金 助成金 IT DX セキュリティ 2026'},
+      {id:'nippon',    label:'日本財団',    domain:'nippon-foundation.or.jp',  q:'助成金 公募 2026'},
+      {id:'jst',       label:'JST',         domain:'jst.go.jp',                q:'研究開発 助成 公募 2026'},
+    ]
+  },
+  {
+    group:'🤝 商工・金融', id:'shouko',
+    sources:[
+      {id:'cci',       label:'日本商工会議所',   domain:'jcci.or.jp',        q:'補助金 助成金 小規模 持続化 2026'},
+      {id:'shokokai',  label:'全国商工会連合会', domain:'shokokai.or.jp',    q:'補助金 助成金 小規模事業者 持続化 2026'},
+      {id:'jfc',       label:'日本政策金融公庫', domain:'jfc.go.jp',         q:'融資 制度 中小企業 新創業 2026'},
+    ]
+  },
+  {
+    group:'🗼 東京', id:'tokyo',
+    sources:[
+      {id:'tokyo_metro', label:'東京都',          domain:'metro.tokyo.lg.jp',  q:'補助金 助成金 中小企業 2026'},
+      {id:'tokyo_kosha', label:'東京都振興公社',  domain:'tokyo-kosha.or.jp',  q:'補助金 助成金 支援 2026'},
+    ]
+  },
+  {
+    group:'🏯 大阪', id:'osaka',
+    sources:[
+      {id:'osaka_pref',  label:'大阪府',     domain:'pref.osaka.lg.jp',   q:'補助金 助成金 中小企業 2026'},
+      {id:'osaka_city',  label:'大阪市',     domain:'city.osaka.lg.jp',   q:'補助金 助成金 中小企業 2026'},
+      {id:'osaka_sanyo', label:'大阪産業局', domain:'obda.or.jp',         q:'補助金 助成金 支援 2026'},
+    ]
+  },
+  {
+    group:'⛩ 広島', id:'hiroshima',
+    sources:[
+      {id:'hiro_pref',   label:'広島県',       domain:'pref.hiroshima.lg.jp',    q:'補助金 助成金 中小企業 2026'},
+      {id:'hiro_city',   label:'広島市',       domain:'city.hiroshima.lg.jp',    q:'補助金 助成金 中小企業 2026'},
+      {id:'hiro_chukai', label:'広島県中央会', domain:'chuokai-hiroshima.or.jp', q:'補助金 助成金 2026'},
+    ]
+  },
+  {
+    group:'🌊 福岡', id:'fukuoka',
+    sources:[
+      {id:'fuku_pref',   label:'福岡県',             domain:'pref.fukuoka.lg.jp', q:'補助金 助成金 中小企業 2026'},
+      {id:'fuku_city',   label:'福岡市',             domain:'city.fukuoka.lg.jp', q:'補助金 助成金 中小企業 2026'},
+      {id:'fuku_zaidan', label:'福岡中小振興センター', domain:'fssc.jp',           q:'補助金 助成金 支援 2026'},
+    ]
+  },
+  {
+    group:'🗾 神奈川・首都圏', id:'kanagawa',
+    sources:[
+      {id:'kanagawa_pref', label:'神奈川県', domain:'pref.kanagawa.jp',    q:'補助金 助成金 中小企業 2026'},
+      {id:'yokohama',      label:'横浜市',   domain:'city.yokohama.lg.jp', q:'補助金 助成金 中小企業 2026'},
+    ]
+  },
+  {
+    group:'🏙 愛知・中部', id:'aichi',
+    sources:[
+      {id:'aichi_pref', label:'愛知県',   domain:'pref.aichi.jp',   q:'補助金 助成金 中小企業 2026'},
+      {id:'nagoya',     label:'名古屋市', domain:'city.nagoya.jp',  q:'補助金 助成金 中小企業 2026'},
+    ]
+  },
+  {
+    group:'🌿 宮城・東北', id:'miyagi',
+    sources:[
+      {id:'miyagi_pref', label:'宮城県', domain:'pref.miyagi.jp',   q:'補助金 助成金 中小企業 2026'},
+      {id:'sendai',      label:'仙台市', domain:'city.sendai.jp',   q:'補助金 助成金 中小企業 2026'},
+    ]
+  },
+  {
+    group:'🗼 観光庁・観光支援', id:'kankocho',
+    sources:[
+      {id:'kankocho',      label:'観光庁',               domain:'mlit.go.jp', q:'観光庁 補助金 助成金 観光 インバウンド 宿泊 2026 公募'},
+      {id:'kankocho_jnto', label:'JNTO（日本政府観光局）', domain:'jnto.go.jp', q:'補助金 助成金 観光 支援 インバウンド 2026'},
+      {id:'kankocho_jfc',  label:'観光庁 地域観光事業支援', domain:'mlit.go.jp', q:'観光庁 地域観光事業支援 補助金 宿泊 旅行 2026 公募'},
+    ]
+  },
+  {
+    group:'🔗 全国中央会・よろず', id:'chuokai_national',
+    sources:[
+      {id:'chuokai_zenkoku', label:'全国中小企業団体中央会', domain:'chuokai.or.jp',    q:'補助金 助成金 公募 中小企業 組合 2026'},
+      {id:'yorozu',          label:'よろず支援拠点全国本部', domain:'yorozu.smrj.go.jp', q:'補助金 助成金 支援 中小企業 2026'},
+    ]
+  },
+  {
+    group:'🏛 都道府県中央会', id:'chuokai_pref',
+    sources:[
+      {id:'tokyo_chuokai',   label:'東京都中央会',  domain:'tokyochuokai.or.jp',     q:'補助金 助成金 中小企業 組合 2026'},
+      {id:'osaka_chuokai',   label:'大阪府中央会',  domain:'osaka-chuokai.or.jp',    q:'補助金 助成金 中小企業 2026'},
+      {id:'fukuoka_chuokai', label:'福岡県中央会',  domain:'fukuoka-chuokai.or.jp',  q:'補助金 助成金 中小企業 2026'},
+      {id:'hyogo_chuokai',   label:'兵庫県中央会',  domain:'chuokai.com',            q:'補助金 助成金 公募 2026'},
+      {id:'kyoto_chuokai',   label:'京都府中央会',  domain:'chuokai-kyoto.or.jp',    q:'補助金 助成金 支援 2026'},
+    ]
+  },
+  {
+    group:'🏭 産業振興センター・財団', id:'sangyo_zaidan',
+    sources:[
+      {id:'hiwave',     label:'広島産業振興機構',        domain:'hiwave.or.jp',   q:'補助金 助成金 中小企業 支援 2026'},
+      {id:'fbc',        label:'福岡産業科学技術振興財団', domain:'fbc.or.jp',    q:'補助金 助成金 支援 2026'},
+      {id:'kipc',       label:'神奈川産業振興センター',  domain:'kipc.or.jp',     q:'補助金 助成金 中小企業 2026'},
+    ]
+  },
+  {
+    group:'📌 ピン留めページ', id:'pinned',
+    sources:[
+      {
+        id:'pin_hiro_keieikaizen',
+        label:'広島中央会 計画的経営改善応援補助金',
+        domain:'chuokai-hiroshima.or.jp',
+        q:'計画的経営改善応援補助金 交付要領 改定 申請 令和8年 2026',
+        pinnedUrl:'https://chuokai-hiroshima.or.jp/archives/6153',
+        pinnedNote:'交付要領改定（R8.4.24）・医師等の個人事業主を対象追加'
+      },
+    ]
+  },
+];
+
+// ============================================================
+// ============================================================
+// バックエンドAPI ヘルパー（スタンドアロン版）
+// ============================================================
+async function callAPI(endpoint, params) {
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `API Error ${res.status}`);
+  return data;
+}
+
+async function callClaude(prompt) {
+  const data = await callAPI('/api/claude', { prompt });
+  return data.output || '';
+}
+
+// ============================================================
+// STATE
+// ============================================================
+let currentData      = [];
+let currentView      = 'card';
+let selectedCat      = 'all';
+let gridInstance     = null;
+let refreshTimer     = null;
+let countdownTimer   = null;
+let nextRefreshAt    = null;
+let isRefreshing     = false;
+let deepMode         = true;
+const REFRESH_MIN    = 60;
+const NOTIFY_EMAIL   = 'ooki@gatun.co.jp';
+const LS_KEY_DATA    = 'hojokin_cache_v4';
+const LS_KEY_NAMES   = 'hojokin_names_v4';
+
+function toggleDeep() {
+  deepMode = !deepMode;
+  const btn = document.getElementById('deepBtn');
+  const banner = document.getElementById('deepBanner');
+  btn.classList.toggle('on', deepMode);
+  btn.textContent = deepMode ? '🔬 DEEP ON' : '🔬 DEEPリサーチ';
+  banner.style.display = deepMode ? 'flex' : 'none';
+  showToast(deepMode
+    ? '🔬 DEEPリサーチ ON：次回更新から各ソースを3段階で深掘りします'
+    : '🔍 標準モードに戻りました', 'info');
+}
+
+// ============================================================
+// 10時定時更新ロジック
+// ============================================================
+const LS_REFRESH_DATE = 'hojokin_refresh_date_v4';
+
+function getSecondsUntil10am() {
+  const now = new Date();
+  const target = new Date(now);
+  target.setHours(10, 0, 0, 0);
+  if (now >= target) target.setDate(target.getDate() + 1); // 今日10時を過ぎていたら翌日
+  return Math.ceil((target - now) / 1000);
+}
+
+function loadCachedData() {
+  try {
+    const cached = JSON.parse(localStorage.getItem(LS_KEY_DATA) || 'null');
+    if (cached && cached.data && cached.data.length) {
+      currentData = cached.data;
+      updateStats(currentData, '(キャッシュ)', 0);
+      renderFilteredData();
+      const d = new Date(cached.ts);
+      document.getElementById('sectionTitle').textContent =
+        `📋 ${currentData.length}件（キャッシュ表示 | 最終取得: ${fmt(d)})`;
+      document.getElementById('lastUpdated').textContent = `取得日時: ${fmt(d)}`;
+      return true;
+    }
+  } catch(e){}
+  return false;
+}
+
+// ============================================================
+// INIT
+// ============================================================
+window.addEventListener('load', () => {
+  buildSourcePanel();
+  document.getElementById('keywordInput').addEventListener('keydown', e => { if(e.key==='Enter') manualRefresh(); });
+
+  // DEEPモードを初期状態でON表示に同期
+  const deepBtn = document.getElementById('deepBtn');
+  const deepBanner = document.getElementById('deepBanner');
+  if (deepMode) {
+    deepBtn.classList.add('on');
+    deepBtn.textContent = '🔬 DEEP ON';
+    deepBanner.style.display = 'flex';
+  }
+
+  // 毎日10時定時更新ロジック
+  const lastDate = localStorage.getItem(LS_REFRESH_DATE);
+  const today    = new Date().toDateString();
+  const nowHour  = new Date().getHours();
+
+  if (lastDate !== today && nowHour >= 10) {
+    // 今日10時以降で未取得 → すぐ実行
+    scheduleNextRefresh(3);
+  } else if (lastDate !== today) {
+    // 今日10時前 → キャッシュ表示 + 10時まで待機
+    const secs = getSecondsUntil10am();
+    const hasCached = loadCachedData();
+    if (!hasCached) scheduleNextRefresh(3); // キャッシュなければ即取得
+    else scheduleNextRefresh(secs);
+  } else {
+    // 今日取得済み → キャッシュ表示 + 明日10時まで待機
+    const secs = getSecondsUntil10am();
+    loadCachedData();
+    scheduleNextRefresh(secs);
+    document.getElementById('sectionTitle').textContent += '（本日取得済み）';
+  }
+});
+
+function buildSourcePanel() {
+  const wrap = document.getElementById('sourceGroups');
+  SOURCE_GROUPS.forEach(grp => {
+    const div = document.createElement('div');
+    div.className = 'source-group';
+    const isPinnedGroup = grp.id === 'pinned';
+    div.innerHTML = `<div class="source-group-label">${grp.group}
+      ${!isPinnedGroup ? `<button class="select-all-btn" onclick="toggleGroupAll('${grp.id}')">全選択切替</button>` : ''}
+    </div>` +
+    grp.sources.map(s => {
+      const isPinned = !!s.pinnedUrl;
+      return `<div style="display:inline-flex;flex-direction:column;margin:2px 2px 4px 0;vertical-align:top;">
+        <span class="src-chip active${isPinned?' pinned':''}" id="chip_${s.id}" data-src="${s.id}"
+          onclick="toggleSrc(this)" title="${isPinned ? s.pinnedUrl : s.domain}">
+          <span class="s-dot"></span>${isPinned ? '📌 ' : ''}${s.label}
+          ${isPinned ? `<a class="pin-link" href="${s.pinnedUrl}" target="_blank" onclick="event.stopPropagation()">🔗 開く</a>` : ''}
+        </span>
+        ${isPinned && s.pinnedNote ? `<span class="pin-note">${s.pinnedNote}</span>` : ''}
+      </div>`;
+    }).join('');
+    wrap.appendChild(div);
+  });
+  updateSrcCount();
+}
+
+function toggleSourcePanel() {
+  const body = document.getElementById('sourceBody');
+  const chev = document.getElementById('srcChevron');
+  body.classList.toggle('open');
+  chev.classList.toggle('open');
+}
+
+function toggleSrc(el){ el.classList.toggle('active'); updateSrcCount(); }
+
+function toggleGroupAll(groupId) {
+  const grp = SOURCE_GROUPS.find(g => g.id === groupId);
+  if (!grp) return;
+  const chips = grp.sources.map(s => document.getElementById('chip_' + s.id)).filter(Boolean);
+  const allActive = chips.every(c => c.classList.contains('active'));
+  chips.forEach(c => allActive ? c.classList.remove('active') : c.classList.add('active'));
+  updateSrcCount();
+}
+
+function updateSrcCount() {
+  const cnt = document.querySelectorAll('.src-chip.active').length;
+  document.getElementById('srcCountLabel').textContent = cnt + 'ソース選択中';
+}
+
+function getActiveSources() {
+  const active = [];
+  document.querySelectorAll('.src-chip.active').forEach(el => {
+    const id = el.dataset.src;
+    for (const grp of SOURCE_GROUPS) {
+      const s = grp.sources.find(x => x.id === id);
+      if (s) { active.push(s); break; }
+    }
+  });
+  return active;
+}
+
+// ============================================================
+// REFRESH SCHEDULE
+// ============================================================
+function scheduleNextRefresh(delaySec) {
+  clearTimeout(refreshTimer);
+  clearInterval(countdownTimer);
+
+  refreshTimer = setTimeout(() => {
+    runFetch();
+    // 次回は翌日10時まで待機
+    const nextSec = getSecondsUntil10am();
+    scheduleNextRefresh(nextSec);
+  }, delaySec * 1000);
+
+  nextRefreshAt = Date.now() + delaySec * 1000;
+  startCountdown(delaySec);
+}
+
+function startCountdown(totalSec) {
+  clearInterval(countdownTimer);
+  let remaining = totalSec;
+  const dot = document.getElementById('refreshDot');
+  const lbl = document.getElementById('refreshLabel');
+
+  function tick() {
+    if (isRefreshing) return;
+    if (remaining <= 0) { clearInterval(countdownTimer); return; }
+    remaining--;
+    if (remaining < 60) {
+      lbl.textContent = `更新まで ${remaining}秒`;
+    } else if (remaining < 3600) {
+      const m = Math.floor(remaining / 60);
+      const s = remaining % 60;
+      lbl.textContent = `更新まで ${m}:${String(s).padStart(2,'0')}`;
+    } else {
+      // 長時間の場合は次回10時を表示
+      const next = new Date(nextRefreshAt);
+      const isTomorrow = next.toDateString() !== new Date().toDateString();
+      lbl.textContent = `次回定時更新: ${isTomorrow ? '明日' : '今日'} ${next.getHours()}:00`;
+    }
+    dot.className = 'refresh-dot';
+  }
+
+  tick();
+  countdownTimer = setInterval(tick, 1000);
+}
+
+function manualRefresh() {
+  clearTimeout(refreshTimer);
+  clearInterval(countdownTimer);
+  runFetch();
+  scheduleNextRefresh(REFRESH_MIN * 60);
+}
+
+// ============================================================
+// MAIN FETCH
+// ============================================================
+async function runFetch() {
+  if (isRefreshing) return;
+  isRefreshing = true;
+
+  const dot = document.getElementById('refreshDot');
+  const lbl = document.getElementById('refreshLabel');
+  dot.className = 'refresh-dot loading';
+  lbl.textContent = '取得中…';
+
+  document.getElementById('loadingWrap').style.display = 'flex';
+  document.getElementById('cardView').style.display = 'none';
+  document.getElementById('tableView').style.display = 'none';
+  document.getElementById('aiArea').style.display = 'none';
+  document.getElementById('sectionTitle').textContent = '🔄 複数ソースから横断検索中…';
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('searchBtn').disabled = true;
+
+  // ソースチップをリセット
+  document.querySelectorAll('.src-chip').forEach(c => {
+    c.classList.remove('done','loading','error');
+  });
+
+  const pref     = document.getElementById('prefSelect').value;
+  const industry = document.getElementById('industrySelect').value;
+  const keyword  = document.getElementById('keywordInput').value.trim();
+  const activeSources = getActiveSources();
+
+  let completed = 0;
+  const total   = activeSources.length;
+
+  // DEEPリサーチ用クエリ生成（5段階 / ピン留めは専用クエリ優先）
+  function buildQueries(src) {
+    const loc  = pref     ? pref     + ' ' : '';
+    const kw   = keyword  ? keyword  + ' ' : '';
+    const ind  = industry ? industry + ' ' : '';
+    const base = loc + kw;
+
+    // ピン留めページは専用クエリ（標準・DEEPどちらでも3クエリ実行）
+    if (src.pinnedUrl) {
+      const pageTitle = src.pinnedNote || src.label;
+      return [
+        { q: src.q,                                                               label:'①ピン' },
+        { q: `${src.label} 補助金 助成金 交付要領 改定 申請 令和8年 2026`,         label:'②詳細' },
+        { q: `${src.label} archives 告知 改定 公募 申請様式 令和8年`,               label:'③改定' },
+      ];
+    }
+
+    if (deepMode) {
+      return [
+        { q: base + ind + src.q,                                                                   label:'①メイン' },
+        { q: base + ind + '補助金 助成金 申請受付中 公募 一覧 詳細 2026',                           label:'②一覧'   },
+        { q: base + '補助金 助成金 新着 お知らせ 公募開始 締切 令和8年 2026',                        label:'③新着'   },
+        { q: base + '補助金 助成金 改定 告知 archives お知らせ 一部改正 交付要領 令和8年',            label:'④改定'   },
+        { q: base + '補助金 申請様式 交付要領 公募要領 手引き ダウンロード 令和8年 2026',              label:'⑤様式'   },
+      ];
+    }
+    return [{ q: base + ind + src.q, label:'標準' }];
+  }
+
+  const searchPromises = activeSources.map(async src => {
+    const chipEl = document.getElementById('chip_' + src.id);
+    if (chipEl) chipEl.classList.add('loading');
+
+    const queries = buildQueries(src);
+    const texts = [];
+
+    for (let qi = 0; qi < queries.length; qi++) {
+      const qItem = queries[qi];
+      // チップにフェーズ番号を表示
+      if (chipEl && deepMode) {
+        const phaseColors = {'①メイン':'#60a5fa','②一覧':'#34d399','③新着':'#f59e0b','④改定':'#a78bfa','⑤様式':'#f472b6'};
+      const col = phaseColors[qItem.label] || '#94a3b8';
+      chipEl.innerHTML = `<span class="s-dot"></span>${src.label} <span class="deep-progress-badge" style="background:${col}">${qItem.label}</span>`;
+      }
+      try {
+        const params = { query: qItem.q };
+        if (src.domain) params.allowed_domains = [src.domain];
+        const res = await callAPI('/api/search', params);
+        texts.push(`[${qItem.label}]\n` + (res?.output || ''));
+      } catch(e) {
+        texts.push('');
+      }
+    }
+
+    if (chipEl) {
+      chipEl.classList.remove('loading');
+      chipEl.classList.add('done');
+      chipEl.innerHTML = `<span class="s-dot"></span>${src.label}${deepMode ? ' <span class="deep-progress-badge" style="background:#059669">✓5段</span>' : ''}`;
+    }
+    completed++;
+    document.getElementById('progressFill').style.width = Math.round(completed/total*75) + '%';
+    document.getElementById('srcProgressTxt').textContent =
+      `${completed} / ${total} ソース完了${deepMode ? '（🔬DEEP 5段階: ①メイン②一覧③新着④改定告知⑤申請様式）' : ''}`;
+    return { src: src.label, text: texts.join('\n\n') };
+  });
+
+  const rawResults = await Promise.all(searchPromises);
+  const combinedText = rawResults.map(r => `【${r.src}】\n${r.text}`).join('\n\n');
+
+  document.getElementById('loadingMsg').textContent = deepMode
+    ? '✨ 5段階DEEPリサーチ完了 — AIがarchives・申請様式ページ含む情報を統合・整理中…'
+    : '✨ AIが補助金情報を整理中…';
+  document.getElementById('progressFill').style.width = '80%';
+
+  // AI 構造化抽出
+  const today = new Date();
+  const oneMonthLater = new Date(today); oneMonthLater.setMonth(oneMonthLater.getMonth()+1);
+  const urgentThreshold = oneMonthLater.toISOString().slice(0,10);
+
+  const prompt = `以下は${total}ソース${deepMode
+    ? '（5段階DEEPリサーチ：①メインページ②補助金一覧③新着お知らせ④archives改定・告知ページ⑤申請様式・交付要領ページ を横断調査）'
+    : ''}からの補助金・助成金検索結果です。
+各補助金を下記JSONで抽出してください。重複は1件に統合。説明不要、JSONのみ返してください。${deepMode ? '最低15件・最大50件' : '最低10件・最大30件'}。
+${deepMode ? '【重要】④archives改定・告知ページの情報（交付要領の改定・一部改正・新規公募告知）と⑤申請様式・交付要領ページの情報（公募要領・手引き）を特に重視して抽出してください。改定情報は既存補助金の更新として別途抽出してください。' : ''}
+
+フィールド:
+- name: 正式名称
+- category: IT/ものづくり/雇用/省力化/持続化/創業/賃上げ/研究開発/地域/その他
+- scope: 国 または 自治体名
+- isNational: boolean
+- deadline: 申請期限（例:2026年6月15日、随時、未定）
+- maxAmount: 補助上限額（例:450万円、不明なら空文字）
+- target: 対象者
+- summary: 概要1〜2文
+- url: 公式URL（あれば）
+- source: 情報源
+- isUrgent: boolean（締切が${urgentThreshold}以前ならtrue）
+
+検索結果:
+${combinedText.substring(0,10000)}`;
+
+  let subsidies = [];
+  try {
+    const structured = await callClaude(prompt);
+    const m = structured.match(/\[[\s\S]*\]/);
+    if (m) subsidies = JSON.parse(m[0]);
+  } catch(e) { console.error(e); }
+
+  if (!subsidies.length) subsidies = getFallback();
+
+  document.getElementById('progressFill').style.width = '90%';
+
+  // 新着検知
+  const prevNames = JSON.parse(localStorage.getItem(LS_KEY_NAMES) || '[]');
+  const newItems  = subsidies.filter(s => !prevNames.includes(s.name));
+  const newNames  = subsidies.map(s => s.name);
+  localStorage.setItem(LS_KEY_NAMES,    JSON.stringify(newNames));
+  localStorage.setItem(LS_KEY_DATA,     JSON.stringify({ ts: Date.now(), data: subsidies }));
+  localStorage.setItem(LS_REFRESH_DATE, new Date().toDateString()); // 今日取得済みフラグ
+
+  // AI サマリー
+  try {
+    const sp = `補助金リスト${subsidies.length}件をGATUN株式会社バックオフィス担当者向けに3〜5文で要約。締切間近・高額・地域特化を強調。日本語で簡潔に。\n${JSON.stringify(subsidies.slice(0,12))}`;
+    const sm = await callClaude(sp);
+    document.getElementById('aiText').textContent = sm;
+    document.getElementById('aiArea').style.display = 'block';
+  } catch(e){}
+
+  document.getElementById('progressFill').style.width = '100%';
+
+  currentData = subsidies;
+  updateStats(subsidies, total, newItems.length);
+  renderFilteredData();
+
+  // 新着通知
+  if (newItems.length > 0 && prevNames.length > 0) {
+    showNewPanel(newItems);
+    showToast(`🆕 新着補助金 ${newItems.length}件が追加されました！`, 'alert');
+    updateNotifBadge(newItems.length);
+  } else if (prevNames.length === 0) {
+    showToast(`✅ ${subsidies.length}件の補助金情報を取得しました`, 'success');
+  }
+
+  document.getElementById('sectionTitle').textContent =
+    `📋 ${subsidies.length}件（${total}ソース${deepMode ? ' | 🔬DEEP5段階' : ''} | 更新: ${fmt(new Date())})`;
+
+  document.getElementById('loadingWrap').style.display = 'none';
+  document.getElementById('searchBtn').disabled = false;
+
+  dot.className = 'refresh-dot';
+  lbl.textContent = '更新完了';
+  isRefreshing = false;
+}
+
+// ============================================================
+// NEW ITEMS
+// ============================================================
+function showNewPanel(items) {
+  if (!items.length) return;
+  const panel = document.getElementById('newPanel');
+  panel.classList.add('show');
+  document.getElementById('mailBtn').disabled = false;
+
+  const list = document.getElementById('newItemList');
+  list.innerHTML = items.map(i => {
+    const linkUrl   = i.url || `https://www.google.com/search?q=${encodeURIComponent(i.name+' 補助金 申請')}`;
+    const linkLabel = i.url ? '🔗 詳細・申請 ↗' : '🔍 検索 ↗';
+    return `<div class="new-item" style="align-items:flex-start;gap:10px;">
+      <div style="flex:1;min-width:0;">
+        <div style="font-weight:600;font-size:12px;color:#7f1d1d;margin-bottom:3px;line-height:1.4;">${h(i.name)}</div>
+        <div style="font-size:11px;color:#991b1b;display:flex;flex-wrap:wrap;gap:8px;">
+          ${i.deadline  ? `<span>📅 ${h(i.deadline)}</span>`  : ''}
+          ${i.maxAmount ? `<span>💰 ${h(i.maxAmount)}</span>` : ''}
+          ${i.source    ? `<span>📌 ${h(i.source)}</span>`    : ''}
+          ${i.scope && !i.isNational ? `<span>📍 ${h(i.scope)}</span>` : ''}
+        </div>
+        ${i.summary ? `<div style="font-size:11px;color:#78716c;margin-top:3px;line-height:1.4;">${h(i.summary)}</div>` : ''}
+      </div>
+      <a href="${h(linkUrl)}" target="_blank" onclick="event.stopPropagation()"
+         style="flex-shrink:0;background:#dc2626;color:#fff;padding:5px 11px;border-radius:8px;font-size:11px;font-weight:600;text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center;"
+      >${linkLabel}</a>
+    </div>`;
+  }).join('');
+
+  // store for email
+  panel._newItems = items;
+}
+
+function openNotifPanel() {
+  document.getElementById('newPanel').scrollIntoView({ behavior:'smooth' });
+}
+
+function updateNotifBadge(cnt) {
+  const badge = document.getElementById('notifBadge');
+  if (cnt > 0) { badge.textContent = cnt; badge.classList.add('show'); }
+  else badge.classList.remove('show');
+  if (cnt > 0) document.title = `(${cnt}) 補助金ダッシュボード`;
+  else document.title = '補助金ダッシュボード';
+}
+
+// ============================================================
+// EMAIL NOTIFICATION
+// ============================================================
+async function sendNotifEmail() {
+  const btn = document.getElementById('mailBtn');
+  btn.disabled = true;
+  btn.textContent = '送信中…';
+
+  const panel    = document.getElementById('newPanel');
+  const newItems = panel._newItems || currentData.filter(d => d.isUrgent);
+  const today    = new Date().toLocaleDateString('ja-JP');
+
+  const body = `大木様
+
+${today} 時点の補助金・助成金 新着情報をお知らせします。
+
+━━ 新着補助金 ${newItems.length}件 ━━
+
+${newItems.map((s,i) => `【${i+1}】${s.name}
+  ・対象: ${s.target || '-'}
+  ・上限額: ${s.maxAmount || '-'}
+  ・締切: ${s.deadline || '未定'}
+  ・概要: ${s.summary || ''}
+  ・URL: ${s.url || '-'}
+  ・情報源: ${s.source || '-'}
+`).join('\n')}
+
+━━ 全件は補助金ダッシュボードでご確認ください ━━
+
+GATUN株式会社 補助金ダッシュボード 自動通知`;
+
+  try {
+    const result = await callAPI('/api/send-email', {
+      to: NOTIFY_EMAIL,
+      subject: `【補助金新着】${newItems.length}件 | ${today}`,
+      body: body
+    });
+    if (result.success) {
+      showToast(`📧 ${NOTIFY_EMAIL} へメールを送信しました`, 'info');
+      btn.textContent = '✅ 送信完了';
+    } else {
+      // メール設定未構成 → モーダルでコピー
+      showEmailDraftModal(result.draft || body, today, newItems.length);
+      btn.textContent = '📋 下書き表示済';
+    }
+  } catch(e) {
+    showToast('❌ メール送信に失敗しました: ' + e.message, 'alert');
+    btn.disabled = false;
+    btn.textContent = '📧 メール通知を送る';
+  }
+}
+
+function showEmailDraftModal(draft, today, cnt) {
+  const existing = document.getElementById('emailModal');
+  if (existing) existing.remove();
+  const modal = document.createElement('div');
+  modal.id = 'emailModal';
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;';
+  modal.innerHTML = `
+    <div style="background:#fff;border-radius:12px;max-width:600px;width:100%;max-height:80vh;overflow:auto;padding:20px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <strong style="font-size:14px;">📧 メール本文（コピーして送信してください）</strong>
+        <button onclick="document.getElementById('emailModal').remove()"
+          style="background:none;border:none;font-size:18px;cursor:pointer;color:#64748b;">✕</button>
+      </div>
+      <div style="font-size:11px;color:#64748b;margin-bottom:8px;">宛先: ${NOTIFY_EMAIL} / 件名: 【補助金新着】${cnt}件 | ${today}</div>
+      <textarea id="emailDraftText" readonly
+        style="width:100%;height:300px;font-size:12px;padding:10px;border:1px solid #e2e8f0;border-radius:8px;resize:vertical;font-family:monospace;">${draft}</textarea>
+      <button onclick="navigator.clipboard.writeText(document.getElementById('emailDraftText').value).then(()=>showToast('コピーしました','info'))"
+        style="margin-top:10px;padding:8px 16px;background:#2563eb;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;">
+        📋 クリップボードにコピー
+      </button>
+    </div>`;
+  document.body.appendChild(modal);
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+function updateStats(data, srcCnt, newCnt) {
+  document.getElementById('sSrc').textContent   = srcCnt;
+  document.getElementById('sTotal').textContent = data.length;
+  document.getElementById('sNew').textContent   = newCnt > 0 ? '+' + newCnt : '0';
+  document.getElementById('sUrgent').textContent= data.filter(d=>d.isUrgent).length;
+  document.getElementById('sNat').textContent   = data.filter(d=>d.isNational).length;
+  document.getElementById('sLoc').textContent   = data.filter(d=>!d.isNational).length;
+}
+
+function selectChip(el) {
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  selectedCat = el.dataset.cat;
+  renderFilteredData();
+}
+
+function switchView(v) {
+  currentView = v;
+  document.querySelectorAll('.view-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('vc' + (v==='card'?'Card':'Table')).classList.add('active');
+  renderFilteredData();
+}
+
+function filterData() {
+  if (selectedCat === 'all') return currentData;
+  const map = {
+    'IT':     d=>d.category==='IT',
+    'ものづくり':d=>d.category==='ものづくり',
+    '雇用':   d=>d.category==='雇用',
+    '省力化': d=>d.category==='省力化',
+    '持続化': d=>d.category==='持続化',
+    '創業':   d=>d.category==='創業',
+    '賃上げ': d=>d.category==='賃上げ',
+    '研究開発':d=>d.category==='研究開発',
+    '地域':   d=>!d.isNational,
+  };
+  return (map[selectedCat]||(() => true))(null) === true
+    ? currentData
+    : currentData.filter(map[selectedCat] || (()=>true));
+}
+
+function renderFilteredData() {
+  const data = filterData();
+  document.getElementById('cardView').style.display  = 'none';
+  document.getElementById('tableView').style.display = 'none';
+
+  const prevNames = JSON.parse(localStorage.getItem(LS_KEY_NAMES) || '[]');
+  const prevSet   = new Set(prevNames);
+
+  if (currentView === 'card') {
+    document.getElementById('cardView').style.display = 'block';
+    if (!data.length) {
+      document.getElementById('cardView').innerHTML = '<div class="empty-state">😔 該当する補助金が見つかりませんでした</div>';
+      return;
+    }
+    document.getElementById('cardView').innerHTML =
+      '<div class="cards-grid">' + data.map(d => {
+        const isNew = !prevSet.has(d.name) && prevSet.size > 0;
+        return `<div class="s-card${isNew?' is-new':''}">
+          ${isNew ? '<span class="new-ribbon">NEW</span>' : ''}
+          <div class="card-top">
+            <span class="card-badge ${badgeCls(d)}">${badgeLbl(d)}</span>
+            <span class="src-tag">${h(d.source||'')}</span>
+          </div>
+          <div class="card-title">${h(d.name)}</div>
+          ${d.maxAmount?`<div class="card-amount">💰 上限: ${h(d.maxAmount)}</div>`:''}
+          <div class="card-meta">
+            <span>📅 <span class="${d.isUrgent?'urgent':''}">${h(d.deadline||'未定')}</span>${d.isUrgent?' ⚠️ 締切間近':''}</span>
+            <span>🎯 ${h(d.target||'中小企業等')}</span>
+            <span>📂 ${h(d.category||'その他')}</span>
+          </div>
+          <div class="card-summary">${h(d.summary||'')}</div>
+          ${d.url?`<a class="card-link" href="${h(d.url)}" target="_blank">🔗 詳細・申請 ↗</a>`:''}
+        </div>`;
+      }).join('') + '</div>';
+  } else {
+    document.getElementById('tableView').style.display = 'block';
+    if (gridInstance) { try{ gridInstance.destroy(); }catch(e){} document.getElementById('tableView').innerHTML=''; }
+    gridInstance = new gridjs.Grid({
+      columns: [
+        {name:'補助金名',width:'190px'},
+        {name:'区分',width:'75px'},
+        {name:'上限額',width:'80px'},
+        {name:'申請期限',width:'115px'},
+        {name:'対象',width:'120px'},
+        {name:'カテゴリ',width:'75px'},
+        {name:'情報源',width:'95px'},
+        {name:'詳細',width:'60px'}
+      ],
+      data: data.map(d=>[
+        d.name,
+        d.isNational?'国':(d.scope||'自治体'),
+        d.maxAmount||'-',
+        d.deadline||'未定',
+        d.target||'-',
+        d.category||'-',
+        d.source||'-',
+        d.url?gridjs.html(`<a href="${h(d.url)}" target="_blank" style="color:#2563eb;font-size:11px;">🔗 開く</a>`):'-'
+      ]),
+      search:true,sort:true,pagination:{limit:15},
+      language:{
+        search:{placeholder:'テーブル内検索…'},
+        pagination:{previous:'← 前',next:'次 →',navigate:(p,t)=>`${p}/${t}`,showing:'',of:'/',to:'-',results:'件'}
+      }
+    }).render(document.getElementById('tableView'));
+  }
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function badgeCls(d){ if(d.isNational)return'badge-nat'; if(d.category==='IT')return'badge-it'; if(d.category==='雇用')return'badge-emp'; if(d.source&&(d.source.includes('財団')||d.source.includes('NEDO')||d.source.includes('JST')||d.source.includes('機構')))return'badge-fin'; return'badge-loc'; }
+function badgeLbl(d){ return d.isNational?'🏛 国':`📍 ${d.scope||'自治体'}`; }
+function h(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmt(d){ return d.toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}); }
+
+function showToast(msg, type='success') {
+  const container = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type==='alert'?'alert':'info');
+  el.innerHTML = msg;
+  container.appendChild(el);
+  setTimeout(()=>{ el.style.animation='slideOut .3s ease forwards'; setTimeout(()=>el.remove(),300); }, 4000);
+}
+
+function getFallback() {
+  // 2026年5月12日 実地リサーチ取得データ（39件）
+  return [
+    // ── 締切間近 ──
+    {name:'ものづくり補助金（第23次）',category:'ものづくり',scope:'国',isNational:true,deadline:'2026年5月8日',maxAmount:'1,250万円',target:'中小企業・小規模事業者',summary:'革新的サービス開発・生産プロセス改善のための設備投資を支援。',url:'https://portal.monodukuri-hojo.jp/',source:'中小企業庁',isUrgent:true},
+    {name:'小規模事業者持続化補助金（第19回）',category:'持続化',scope:'国',isNational:true,deadline:'2026年4月30日',maxAmount:'200万円',target:'小規模事業者',summary:'販路開拓・業務効率化の取り組みを支援。一般型通常枠・創業型。',url:'https://r3.jizokukahojokin.info/',source:'商工会議所',isUrgent:true},
+    {name:'中小企業省力化投資補助金（第6回）',category:'省力化',scope:'国',isNational:true,deadline:'2026年5月15日',maxAmount:'1,000万円',target:'中小企業・小規模事業者',summary:'IoT・ロボット等の省力化製品導入による省人化・生産性向上を支援。',url:'https://shoryokuka.smrj.go.jp/',source:'中小企業庁',isUrgent:true},
+    {name:'大阪府 ものづくりイノベーション支援プロジェクト助成金（R7）',category:'ものづくり',scope:'大阪府',isNational:false,deadline:'2026年5月20日',maxAmount:'要確認',target:'府内製造業等',summary:'申請期間4月1日〜5月20日。産学官連携でイノベーションを推進する事業者を助成。',url:'https://www.pref.osaka.lg.jp/o110070/mono/sangakukan/monoinnovation07-1.html',source:'大阪府',isUrgent:true},
+    {name:'ものづくり企業ロボット導入モデル補助金（J-Net21）',category:'省力化',scope:'国',isNational:true,deadline:'2026年6月5日',maxAmount:'要確認',target:'製造業・建設業の中小企業',summary:'ロボット導入による省人化のモデルケース創出を支援。',url:'https://j-net21.smrj.go.jp/snavi2/articles/179440',source:'J-Net21',isUrgent:true},
+    {name:'広島県 賃上げ環境整備支援事業補助金（期限延長）',category:'賃上げ',scope:'広島県',isNational:false,deadline:'2026年6月1日',maxAmount:'要確認',target:'県内中小企業',summary:'業務改善助成金と連動。交付決定を受けた事業者の環境整備を支援。',url:'https://www.pref.hiroshima.lg.jp/soshiki/68/chinage-hojokin.html',source:'広島県',isUrgent:true},
+    {name:'広島県中央会 計画的経営改善応援補助金（交付要領改定R8.4.24）',category:'地域',scope:'広島県',isNational:false,deadline:'受付中',maxAmount:'要確認',target:'中小・小規模事業者（医師・歯科医師・助産師も追加）',summary:'R8.4.24付で交付要領改定。医師等個人事業主も対象に追加。',url:'https://chuokai-hiroshima.or.jp/archives/6153',source:'広島県中央会',isUrgent:true},
+    {name:'働き方改革推進支援助成金（労働時間短縮・年休促進支援コース）',category:'雇用',scope:'国',isNational:true,deadline:'2026年11月30日',maxAmount:'要確認',target:'中小企業',summary:'生産性向上により時間外削減・年次有給休暇の取得促進に取り組む事業主を支援。',url:'https://www.mhlw.go.jp/',source:'厚生労働省',isUrgent:false},
+    // ── 国の補助金（随時・複数回） ──
+    {name:'デジタル化・AI導入補助金2026（旧IT導入補助金）',category:'IT',scope:'国',isNational:true,deadline:'年複数回（第2次〜）',maxAmount:'450万円',target:'中小企業・小規模事業者',summary:'AIを含むITツール・ソフトウェア導入による労働生産性の向上を支援。',url:'https://it-shien.smrj.go.jp/',source:'中小企業庁',isUrgent:false},
+    {name:'新事業進出補助金',category:'創業',scope:'国',isNational:true,deadline:'受付中（第4回〜）',maxAmount:'2,000万円',target:'中小企業',summary:'既存事業と異なる新市場・高付加価値事業への進出を支援。',url:'https://www.chusho.meti.go.jp/koukai/hojyokin/kobo/2026/260217001.html',source:'中小企業庁',isUrgent:false},
+    {name:'中小企業成長加速化補助金（2次）',category:'ものづくり',scope:'国',isNational:true,deadline:'次回公募待ち',maxAmount:'要確認',target:'中小企業',summary:'2次公募は2026年2月24日受付開始。成長加速に向けた設備投資等を支援。',url:'https://www.chusho.meti.go.jp/koukai/hojyokin/kobo/2026/260224001.html',source:'中小企業庁',isUrgent:false},
+    {name:'事業再構築補助金',category:'創業',scope:'国',isNational:true,deadline:'随時更新',maxAmount:'要確認',target:'中小企業・中堅企業',summary:'ポストコロナ時代の経済社会変化に対応した事業再構築を支援。',url:'https://mirasapo-plus.go.jp/infomation/11458/',source:'ミラサポplus',isUrgent:false},
+    {name:'キャリアアップ助成金',category:'雇用',scope:'国',isNational:true,deadline:'随時',maxAmount:'57万円〜',target:'非正規雇用を有する事業主',summary:'非正規労働者の正規化・処遇改善を行う事業主を支援。',url:'https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/part_haken/jigyounushi/career.html',source:'厚生労働省',isUrgent:false},
+    {name:'人材確保等支援助成金',category:'雇用',scope:'国',isNational:true,deadline:'随時',maxAmount:'要確認',target:'中小企業',summary:'魅力ある雇用環境の整備を通じた人材確保・定着を支援。外国人労働者就労環境整備コースあり。',url:'https://www.mhlw.go.jp/stf/newpage_07843.html',source:'厚生労働省',isUrgent:false},
+    {name:'人材開発支援助成金（各コース）',category:'雇用',scope:'国',isNational:true,deadline:'随時',maxAmount:'要確認',target:'中小企業',summary:'人材育成支援コース・教育訓練休暇等付与コース・人への投資促進コースなど。',url:'https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/38819_00009.html',source:'厚生労働省',isUrgent:false},
+    {name:'両立支援等助成金（育児・介護両立支援）',category:'雇用',scope:'国',isNational:true,deadline:'随時',maxAmount:'要確認',target:'中小企業',summary:'仕事と育児・介護等の両立支援に取り組む事業主を助成。令和8年度版手引き公開済み。',url:'https://www.mhlw.go.jp/content/001691466.pdf',source:'厚生労働省',isUrgent:false},
+    {name:'産業雇用安定助成金（産業連携人材確保等支援コース）',category:'雇用',scope:'国',isNational:true,deadline:'随時',maxAmount:'要確認',target:'中小企業',summary:'産業連携による人材確保・育成を行う事業主を支援。',url:'https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/koyou/kyufukin/sankokinsangyourenkeijinzaikakuhotou_00001.html',source:'厚生労働省',isUrgent:false},
+    {name:'SBIR推進プログラム（連結型）',category:'研究開発',scope:'国（NEDO）',isNational:true,deadline:'次回公募待ち',maxAmount:'1億円',target:'スタートアップ・中小企業',summary:'フェーズ1（上限2,000万円）・フェーズ2（上限1億円）の2段階構成。',url:'https://www.nedo.go.jp/koubo/CA2_100516.html',source:'NEDO',isUrgent:false},
+    {name:'ディープテック・スタートアップ支援基金',category:'研究開発',scope:'国（NEDO）',isNational:true,deadline:'随時',maxAmount:'1億円',target:'未上場中小企業・スタートアップ',summary:'量子・AI・ロボティクス・半導体・バイオ等のディープテック分野を支援。',url:'https://www.nedo.go.jp/koubo/CA2_100502.html',source:'NEDO',isUrgent:false},
+    {name:'中小企業組合等課題対応支援事業（第2次募集）',category:'地域',scope:'国',isNational:true,deadline:'2026年4月1日公表・受付中',maxAmount:'要確認',target:'中小企業組合等',summary:'連携組織が行う活路開拓・課題解決の取り組みを支援。全国中央会管轄。',url:'https://www.chuokai.or.jp/index.php/subsidy/subsidykadai/',source:'全国中央会',isUrgent:false},
+    // ── 東京都・振興公社 ──
+    {name:'中小企業収益力強化サポート事業',category:'地域',scope:'東京都',isNational:false,deadline:'2026年5月27日〜8月31日',maxAmount:'最大2/3補助',target:'都内中小企業',summary:'収益改善・強化計画の実施に必要な費用を補助。5月27日受付開始。',url:'https://www.metro.tokyo.lg.jp/information/press/2026/05/2026051114',source:'東京都',isUrgent:false},
+    {name:'創業助成事業（令和8年度）',category:'創業',scope:'東京都',isNational:false,deadline:'受付中',maxAmount:'300万円',target:'都内創業予定・5年未満',summary:'東京都の創業率向上のため、創業初期の事業費用を補助。',url:'https://www.metro.tokyo.lg.jp/information/press/2026/02/2026021609',source:'東京都',isUrgent:false},
+    {name:'中小企業基盤強化事業助成金',category:'ものづくり',scope:'東京都',isNational:false,deadline:'受付中（2026年2月〜）',maxAmount:'要確認',target:'都内中小企業',summary:'自社技術・サービスの高付加価値化に向けた技術開発を支援。',url:'https://www.metro.tokyo.lg.jp/information/press/2026/02/2026021615',source:'東京都',isUrgent:false},
+    {name:'経営力強化 創意工夫チャレンジ促進事業',category:'地域',scope:'東京都',isNational:false,deadline:'受付中（2026年4月〜）',maxAmount:'要確認',target:'都内中小企業',summary:'中小企業の積極果敢な取組を支援する令和8年度新規事業。',url:'https://www.metro.tokyo.lg.jp/information/press/2026/04/2026041508',source:'東京都',isUrgent:false},
+    {name:'躍進的な事業推進のための設備投資支援事業（第11回）',category:'ものづくり',scope:'東京都（振興公社）',isNational:false,deadline:'受付中',maxAmount:'要確認',target:'都内中小企業',summary:'積極的な設備投資による生産性・競争力強化を支援。',url:'https://www.tokyo-kosha.or.jp/support/josei/setsubijosei/yakushin.html',source:'東京都中小企業振興公社',isUrgent:false},
+    {name:'BCP実践促進助成金',category:'地域',scope:'東京都（振興公社）',isNational:false,deadline:'受付中',maxAmount:'要確認',target:'都内中小企業',summary:'事業継続計画（BCP）策定・実践に向けた設備導入等を支援。',url:'https://www.tokyo-kosha.or.jp/support/josei/setsubijosei/bcp.html',source:'東京都中小企業振興公社',isUrgent:false},
+    {name:'TOKYO戦略的イノベーション促進事業',category:'研究開発',scope:'東京都（振興公社）',isNational:false,deadline:'受付中',maxAmount:'要確認',target:'都内中小企業',summary:'革新的な製品・サービス開発を行う中小企業のイノベーションを促進。',url:'https://www.tokyo-kosha.or.jp/support/josei/jigyo/tokyo-innovation.html',source:'東京都中小企業振興公社',isUrgent:false},
+    {name:'事業承継支援助成金',category:'創業',scope:'東京都（振興公社）',isNational:false,deadline:'受付中',maxAmount:'要確認',target:'都内中小企業',summary:'事業承継に伴う各種費用を助成。後継者不在問題への対応を支援。',url:'https://www.tokyo-kosha.or.jp/support/josei/jigyo/shoukei.html',source:'東京都中小企業振興公社',isUrgent:false},
+    {name:'中小企業デジタルツール導入促進支援事業',category:'IT',scope:'東京都（振興公社）',isNational:false,deadline:'受付中',maxAmount:'要確認',target:'都内中小企業',summary:'デジタルツール導入によるDX推進・業務効率化を支援。',url:'https://www.tokyo-kosha.or.jp/support/josei/jigyo/digital-tool.html',source:'東京都中小企業振興公社',isUrgent:false},
+    // ── 大阪府 ──
+    {name:'大阪府 中小企業従業員人材育成支援補助金',category:'雇用',scope:'大阪府',isNational:false,deadline:'2027年3月9日（予算上限に達し次第終了）',maxAmount:'要確認',target:'府内中小企業',summary:'2026年4月24日受付開始。従業員の人材育成に係る費用を補助。',url:'https://www.pref.osaka.lg.jp/o110110/01jinzai_jinnzaiikuseisienhojokin.html',source:'大阪府',isUrgent:false},
+    {name:'大阪府 省エネ・再エネ設備導入支援補助金',category:'地域',scope:'大阪府',isNational:false,deadline:'2026年9月30日',maxAmount:'要確認',target:'府内中小企業',summary:'中小事業者の対策計画書に基づく省エネ・再エネ設備の導入を支援。',url:'https://www.pref.osaka.lg.jp/o120020/eneseisaku/sec/plan_subsidy.html',source:'大阪府',isUrgent:false},
+    // ── 広島県 ──
+    {name:'広島県 人材開発支援助成金活用支援補助金',category:'雇用',scope:'広島県',isNational:false,deadline:'受付中',maxAmount:'要確認',target:'DX・リスキリング推進企業',summary:'国の人材開発支援助成金を活用してリスキリングに取り組む企業を支援。',url:'https://www.pref.hiroshima.lg.jp/site/hcm-reskilling/jinkaikinhojokin.html',source:'広島県',isUrgent:false},
+    {name:'広島県 イノベーション人材等育成事業補助金',category:'雇用',scope:'広島県',isNational:false,deadline:'受付中',maxAmount:'要確認',target:'県内中小企
